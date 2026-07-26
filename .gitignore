@@ -1,0 +1,26 @@
+# C build artifacts
+c_engine/build/
+*.o
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# OS/editor cruft
+.DS_Store
+.vscode/
+.idea/
+
+# Weights (usually too large / not meant for git)
+weights/
+*.bin
+*.safetensors
+
+# Runtime scratch file written by backend/inference.py
+backend/tokens.txt

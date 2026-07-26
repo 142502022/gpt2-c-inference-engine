@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TokenInsight — GPT-2 Inference</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">⬡</div>
+      <span>TokenInsight</span>
+    </div>
+    <div class="header-badges">
+      <span class="badge">GPT-2</span>
+      <span class="badge accent">C + pthreads</span>
+      <span class="badge">FP32</span>
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        Engine Online
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ══ LEFT PANEL ══════════════════════════════════════════ -->
+  <div class="col left">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Inference Workbench</span>
+        <span class="card-status" id="statusMsg">ready</span>
+      </div>
+      <div class="card-body">
+        <textarea id="prompt" placeholder="Enter prompt…">The quick brown fox</textarea>
+        <div class="controls-row">
+          <div class="slider-wrap">
+            <div class="slider-label">
+              Max Tokens <span id="maxVal" class="slider-val">10</span>
+            </div>
+            <input type="range" id="maxTokens" min="1" max="50" value="10" />
+          </div>
+          <button id="generateBtn" class="gen-btn">▶ Generate</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Generated Output</span>
+        <span class="card-meta" id="outputMeta"></span>
+      </div>
+      <div class="card-body">
+        <div id="output" class="output-box">
+          <span class="placeholder">— awaiting generation —</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Token Timeline</span>
+        <span class="card-meta">hover for probability · click top-k to override</span>
+      </div>
+      <div class="card-body">
+        <div id="timeline" class="timeline-wrap">
+          <span class="placeholder">— tokens appear here —</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Attention Heatmap (Last Layer, Head 0)</span>
+        <div class="heatmap-controls">
+          <label for="headSelect">Head</label>
+          <select id="headSelect"></select>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="heatmap-shell">
+          <canvas id="attentionCanvas"></canvas>
+          <div id="heatmapTooltip" class="heatmap-tooltip" role="tooltip"></div>
+        </div>
+        <div class="heatmap-legend">
+          <span>Low</span>
+          <div class="legend-gradient"></div>
+          <span>High attention</span>
+        </div>
+        <p class="canvas-note">Rows are source/query tokens. Columns are target/key tokens.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ RIGHT PANEL ═════════════════════════════════════════ -->
+  <div class="col right">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Latency per token (full forward pass)</span>
+      </div>
+      <div class="card-body">
+        <p class="perf-note">Each token latency includes full transformer forward pass over the sequence.</p>
+        <div class="perf-grid">
+          <div class="perf-cell">
+            <div class="perf-key">Python (avg per token)</div>
+            <div class="perf-val amber" id="pyTimeVal">—</div>
+          </div>
+          <div class="perf-cell">
+            <div class="perf-key">C Engine (avg per token)</div>
+            <div class="perf-val green" id="cTimeVal">—</div>
+          </div>
+          <div class="perf-cell">
+            <div class="perf-key">Total generation time</div>
+            <div class="perf-val" id="totalTimeVal">—</div>
+          </div>
+        </div>
+        <div class="perf-bars">
+          <div class="perf-bar-row">
+            <span class="perf-bar-label">Python</span>
+            <div class="perf-track"><div class="perf-fill amber" id="pyBar" style="width:0%"></div></div>
+            <span class="perf-bar-num" id="pyBarNum">—</span>
+          </div>
+          <div class="perf-bar-row">
+            <span class="perf-bar-label">C Engine</span>
+            <div class="perf-track"><div class="perf-fill green" id="cBar" style="width:0%"></div></div>
+            <span class="perf-bar-num" id="cBarNum">—</span>
+          </div>
+          <div class="perf-bar-row">
+            <span class="perf-bar-label">Total</span>
+            <div class="perf-track"><div class="perf-fill blue" id="totalBar" style="width:100%"></div></div>
+            <span class="perf-bar-num" id="totalBarNum">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Top-K Candidates</span>
+        <span class="card-meta">click to select</span>
+      </div>
+      <div class="card-body" style="padding:6px 16px 12px;">
+        <ul id="topTokens" class="topk-list">
+          <li class="placeholder">— awaiting step —</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Probability Distribution</span>
+      </div>
+      <div class="card-body">
+        <div id="distChart" class="dist-chart">
+          <span class="placeholder" style="width:100%;text-align:center;">— no data —</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Generation Log</span>
+      </div>
+      <div class="card-body" style="padding:0 16px 8px;">
+        <div class="log-header-row">
+          <span>#</span><span>Token</span><span>ID</span>
+          <span>C Time</span><span>Py Time</span><span>Prob</span>
+        </div>
+        <div id="log" class="log-list">
+          <div class="placeholder" style="text-align:center;padding:14px 0;">— no steps yet —</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
